@@ -5,7 +5,7 @@ import csv
 import io
 from collections import Counter
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+import random
 
 MAX_BYTES = 20 * 1024 * 1024
 MAX_ROWS = 100_000
@@ -60,39 +60,23 @@ def read_csv(data: bytes, encoding: str = "自動判定") -> Table:
     return Table(headers, rows, candidate)
 
 
-def number(value: str) -> Decimal | None:
-    # Commas are accepted only as standard groups of three digits.
-    import re
-    text = value.strip()
-    if "," in text:
-        if not re.fullmatch(r"[+-]?\d{1,3}(,\d{3})+(\.\d+)?", text):
-            return None
-        text = text.replace(",", "")
-    try:
-        result = Decimal(text)
-        return result if result.is_finite() else None
-    except InvalidOperation:
-        return None
+def assign_mock_clusters(table: Table) -> tuple[Table, dict[str, int]]:
+    """Assign placeholder labels; replace this function with model inference later.
 
-
-def segment(table: Table, column: str, lower: str, upper: str,
-            output_column: str = "セグメント") -> tuple[Table, dict[str, int]]:
-    low, high = number(lower), number(upper)
-    if low is None or high is None or low >= high:
-        raise ValueError("境界値は数値で入力し、下限を上限より小さくしてください。")
-    output_column = output_column.strip()
-    if not output_column:
-        raise ValueError("追加する列名を入力してください。")
-    if output_column in table.headers:
-        raise ValueError("追加する列名が既存の列と重複しています。別の列名にしてください。")
-    if column not in table.headers:
-        raise ValueError("判定対象の列がありません。")
-    index = table.headers.index(column)
-    counts = Counter({"A": 0, "B": 0, "C": 0, "判定不可": 0})
+    No fitting or prediction is performed. A fresh, seeded generator makes the
+    same row order reproducible and avoids sharing random state across sessions.
+    """
+    output_column = "クラスター"
+    suffix = 2
+    while output_column in table.headers:
+        output_column = f"クラスター_{suffix}"
+        suffix += 1
+    labels = ("クラスター1", "クラスター2", "クラスター3")
+    rng = random.Random(42)
+    counts = Counter({label: 0 for label in labels})
     rows = []
     for row in table.rows:
-        value = number(row[index])
-        label = "判定不可" if value is None else "A" if value >= high else "B" if value >= low else "C"
+        label = rng.choice(labels)
         rows.append([*row, label])
         counts[label] += 1
     return Table([*table.headers, output_column], rows, table.encoding), dict(counts)
