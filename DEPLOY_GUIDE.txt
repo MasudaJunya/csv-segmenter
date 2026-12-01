@@ -1,0 +1,133 @@
+CSV Segmenter — Streamlit Community Cloud 公開手順
+更新日：2026-12-02
+
+この手順では、GitHubの画面とStreamlit Community Cloudの画面だけで公開します。
+PCにPythonをインストールしたり、exeを作成したりする必要はありません。
+この資料の作成時点では、実際のクラウドへの公開は行っていません。
+
+1. 公開用ZIPを展開する
+
+CSVSegmenter_Community_Cloud.zipを展開してください。
+公開用ZIPにはWindows向けのexe作成ファイルは含めていません。
+GitHubに配置する構成は次のとおりです。
+
+リポジトリの一番上/
+  app.py
+  segmenter.py
+  sample.csv
+  requirements.txt
+  .streamlit/
+    config.toml
+  .gitignore
+  DEPLOY_GUIDE.txt
+
+app.py、segmenter.py、sample.csv、requirements.txtは同じ階層に配置します。
+ZIPファイルそのものをアップロードするのではなく、展開した中身をアップロードします。
+.streamlitフォルダが見えない場合：MacではCommand + Shift + . で隠し項目を表示できます。
+見えないままの場合でも、手順2の方法でGitHub上に設定ファイルを作成できます。
+
+2. GitHubにアプリを置く
+
+https://github.com/ にログインします。未登録の場合はアカウントを作成してください。
+右上の「+」→「New repository」から、たとえばcsv-segmenterという名前で作成します。
+画面からファイルを追加しやすくするため「Add a README」を有効にして構いません。
+公開モックとしてコードも公開する場合は「Public」を選びます。
+コードを公開しない場合は「Private」を選び、Community Cloudで連携を許可します。
+
+リポジトリを開き「Add file」→「Upload files」を選択。
+展開したファイル・フォルダをアップロードし、「Commit changes」で確定します。
+app.pyがリポジトリの一番上に表示されていることを確認してください。
+
+.streamlit/config.tomlが見当たらない場合：
+「Add file」→「Create new file」を選択し、ファイル名に次を入力します。
+  .streamlit/config.toml
+内容を以下にして「Commit changes」で保存します。
+
+[server]
+headless = true
+maxUploadSize = 20
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#4f46e5"
+
+アップロードするCSVの実データをGitHubに登録する必要はありません。
+sample.csvは動作確認用の架空データです。
+
+3. Streamlit Community CloudとGitHubを連携する
+
+https://share.streamlit.io/ を開き、アカウントを作成またはログインしてください。
+案内に従って、アプリを置いたGitHubアカウントを連携します。
+非公開リポジトリを使う場合は、対象リポジトリにアクセスできるよう許可してください。
+
+4. アプリを登録して公開する
+
+「Create app」を選択します。
+既存アプリの有無を聞かれた場合は「Yup, I have an app」を選択します。
+次の項目を指定します。
+
+Repository      自分のGitHubアカウント名/csv-segmenter
+Branch          main（GitHub側で実際に使っているブランチ名）
+Main file path  app.py
+App URL         希望する名前（任意。使用できない名前の場合は変更）
+
+「Advanced settings」を開き、Python versionを3.14に設定します。
+これは今回ローカル検証したPythonと同じ系列です。
+今回のアプリにはAPIキーやパスワードがないので、Secretsは空欄で構いません。
+「Save」で戻り、「Deploy」を押します。
+ライブラリの準備と起動が完了すると、streamlit.appドメインのURLが表示されます。
+
+5. 動作と公開範囲を確認する
+
+画面の「サンプルCSV」からダウンロードし、そのファイルをアップロードします。
+判定対象を「スコア」、Bの下限を50、Aの下限を80にして実行してください。
+期待結果：A=3件、B=2件、C=3件、判定不可=2件。
+「結果CSVをダウンロード」で、末尾にセグメント列があることを確認します。
+
+Settingsの「Sharing」→「Who can view this app」で公開範囲を確認します。
+「This app is public and searchable」は一般公開・検索対象になります。
+「Only specific people can view this app」は指定した人だけが閲覧できます。
+一般公開した場合はURLを共有すると、利用者はブラウザーから開けます。
+Privateリポジトリのアプリは初期状態で非公開になるため、一般公開したい場合はここで変更します。
+Community Cloudで非公開にできるアプリは1つです。
+
+6. 後から変更するとき
+
+GitHub上のapp.pyなどを修正してCommitすると、Community Cloudに反映されます。
+requirements.txtを変えるとライブラリの再準備が行われます。
+今回の設定は開発用のファイル監視を無効にしていますが、CloudによるGitHub更新の反映は別の仕組みです。
+
+うまく起動しない場合
+
+・app.pyが見つからない：GitHubの階層とMain file pathを照合してください。
+  フォルダごと置いた場合は「csv-segmenter/app.py」など実際の相対パスが必要です。
+  .streamlit/config.tomlはリポジトリの一番上に配置してください。
+・ライブラリ関連のエラー：requirements.txtがapp.pyと同じ場所にあるか確認してください。
+・リポジトリが候補に出ない：GitHubアカウントとリポジトリへのアクセス許可を確認し、
+  Repository欄に手入力する方法も試してください。
+・その他の起動エラー：Community Cloudのアプリ管理画面で起動ログを確認します。
+・大きなファイルや同時利用で停止する：無料枠の処理能力・メモリーの制限があります。
+  まずsample.csvだけで確認し、実際の利用件数で動作を確認してください。
+
+データの扱い
+
+Web版では、選択したCSVがCommunity Cloud上のアプリに送信されて処理されます。
+アプリのコードにはCSVをディスクやデータベースに永続保存する処理はありません。
+利用者ごとの結果はStreamlitのセッション単位で保持し、共有キャッシュは使用しません。
+サービス側のデータ取り扱い・保管条件を保証するものではありません。
+Windows版exeでは、従来どおり同じPC内のサーバーで処理されます。
+
+確認範囲
+
+今回の修正版では、ローカルの機能テストと公開用設定・ファイル構成を確認しています。
+Community Cloudへの実デプロイ、Linux環境での起動は未確認です。
+公開後は手順5のサンプル操作を確認してください。
+
+参照した公式資料
+https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy
+https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies
+https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app
